@@ -516,9 +516,10 @@ export const MOBILE_APPS: MobileApp[] = [
       "ABI-Optimized Builds for arm64-v8a and armeabi-v7a architecture"
     ],
     status: "Production",
-    version: "v2.0.0",
+    version: "v2.1.0",
+    fdroidVersion: "v2.0.1",
     githubUrl: "https://github.com/Chiranth-Janardhan-moger/webstack",
-    apkUrl: "https://github.com/Chiranth-Janardhan-moger/webstack/releases/download/v2.0.0/webstack-v2.0.0.apk",
+    apkUrl: "https://github.com/Chiranth-Janardhan-moger/webstack/releases/download/v2.1.0/webstack-v2.1.0.apk",
     fdroidUrl: "https://f-droid.org/packages/com.chiranth7.webstack/",
     architectureHighlights: [
       "MVVM architecture backed by Room SQLite database and Kotlin StateFlow",
@@ -527,9 +528,9 @@ export const MOBILE_APPS: MobileApp[] = [
       "Dual ABI-split packaging delivering optimized APK binary sizes"
     ],
     screenshots: [
-      "/assets/apps/webstack/webstack-home.png",
-      "/assets/apps/webstack/webstack-save-link.png",
-      "/assets/apps/webstack/webstack-settings.png"
+      "https://raw.githubusercontent.com/Chiranth-Janardhan-moger/webstack/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpeg",
+      "https://raw.githubusercontent.com/Chiranth-Janardhan-moger/webstack/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpeg",
+      "https://raw.githubusercontent.com/Chiranth-Janardhan-moger/webstack/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpeg"
     ],
     screenMockups: [
       {
@@ -580,9 +581,10 @@ export const MOBILE_APPS: MobileApp[] = [
       "Smart Auto-Categorization (Google, Banking, Social Media, Shopping, Gaming, Work)"
     ],
     status: "Live Release",
-    version: "v1.4.2",
+    version: "v1.4.6",
+    fdroidVersion: "v1.4.5",
     githubUrl: "https://github.com/Chiranth-Janardhan-moger/vaultx-offline-password-manager",
-    apkUrl: "https://github.com/Chiranth-Janardhan-moger/vaultx-offline-password-manager/releases/download/v1.4.2/vaultx-v1.4.2-arm64-v8a.apk",
+    apkUrl: "https://github.com/Chiranth-Janardhan-moger/vaultx-offline-password-manager/releases/download/v1.4.6/vaultx-v1.4.6-arm64-v8a.apk",
     fdroidUrl: "https://f-droid.org/packages/com.chiranth7.vaultx",
     architectureHighlights: [
       "Key derivation using PBKDF2 with SHA-256 and 100,000 iterations",

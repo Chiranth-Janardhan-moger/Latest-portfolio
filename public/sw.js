@@ -1,4 +1,4 @@
-const CACHE_NAME = 'moger-systems-pwa-v1';
+const CACHE_NAME = 'moger-systems-pwa-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -36,10 +36,10 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only intercept standard GET requests
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
   // Handle dynamic /api calls: Network-First with safe Offline JSON fallback
   if (url.pathname.startsWith('/api/')) {
@@ -72,11 +72,41 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static Assets / HTML Pages: Cache-First with Stale-While-Revalidate background updates
+  // HTML navigations and mutable app assets: Network-First so new deploys & screenshots show immediately
+  const isNavigationOrMutableAsset =
+    event.request.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname === '/index.html' ||
+    url.pathname.startsWith('/assets/apps/');
+
+  if (isNavigationOrMutableAsset) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, responseToCache);
+            });
+          }
+          return networkResponse;
+        })
+        .catch(() => {
+          return caches.match(event.request).then((cachedResponse) => {
+            if (cachedResponse) return cachedResponse;
+            if (event.request.mode === 'navigate') {
+              return caches.match('/');
+            }
+          });
+        })
+    );
+    return;
+  }
+
+  // Hashed build assets & static files: Cache-First with Stale-While-Revalidate background updates
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
-        // Fetch updated asset from network in the background to update cache for next load
         fetch(event.request)
           .then((networkResponse) => {
             if (networkResponse.status === 200) {
@@ -85,13 +115,10 @@ self.addEventListener('fetch', (event) => {
               });
             }
           })
-          .catch(() => {
-            // Silence background fetch failures when completely offline
-          });
+          .catch(() => {});
         return cachedResponse;
       }
 
-      // If missing from cache, fetch normally and save to storage
       return fetch(event.request)
         .then((networkResponse) => {
           if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
@@ -104,7 +131,6 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() => {
-          // If completely disconnected and user navigates, serve index.html
           if (event.request.mode === 'navigate') {
             return caches.match('/');
           }

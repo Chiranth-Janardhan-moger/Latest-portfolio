@@ -6,6 +6,7 @@ import { sqlguardjs } from "sqlguardjs";
 import rateLimit from "express-rate-limit";
 // @ts-ignore
 import fortifyPkg from "@chiranthmoger/fortifyjs";
+import { AppReleaseInfo, ServerAppRepoConfig, fetchServerAppReleases } from "./src/utils/appReleases";
 
 dotenv.config();
 if (!process.env.DISCORD_WEBHOOK_URL && fs.existsSync("D:/.env")) {
@@ -516,84 +517,41 @@ app.get("/api/visits", (req, res) => {
   res.json({ count: totalVisits });
 });
 
-// Automatic GitHub Release Version Fetcher & Caching
-interface CachedAppRelease {
-  version: string;
-  apkUrl?: string;
-  publishedAt?: string;
-}
+// Automatic GitHub Release & F-Droid Version Fetcher & Caching
+let serverAppReleasesCache: { timestamp: number; data: Record<string, AppReleaseInfo> } | null = null;
+const SERVER_RELEASES_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
-let serverAppReleasesCache: { timestamp: number; data: Record<string, CachedAppRelease> } | null = null;
-const SERVER_RELEASES_TTL_MS = 10 * 60 * 1000; // 10 minutes
-
-const APP_GITHUB_REPOS: Record<string, string> = {
-  webstack: "Chiranth-Janardhan-moger/webstack",
-  vaultx: "Chiranth-Janardhan-moger/vaultx-offline-password-manager",
-  "latex-editor": "Chiranth-Janardhan-moger/latex-editor-android"
+const APP_GITHUB_REPOS: Record<string, ServerAppRepoConfig> = {
+  webstack: {
+    repo: "Chiranth-Janardhan-moger/webstack",
+    fdroidPackage: "com.chiranth7.webstack"
+  },
+  vaultx: {
+    repo: "Chiranth-Janardhan-moger/vaultx-offline-password-manager",
+    fdroidPackage: "com.chiranth7.vaultx"
+  },
+  "latex-editor": {
+    repo: "Chiranth-Janardhan-moger/latex-editor-android"
+  }
 };
 
-async function fetchServerAppReleases(): Promise<Record<string, CachedAppRelease>> {
-  const results: Record<string, CachedAppRelease> = {};
-
-  await Promise.all(
-    Object.entries(APP_GITHUB_REPOS).map(async ([appId, repo]) => {
-      try {
-        const ghRes = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-          headers: {
-            "User-Agent": "Portfolio-Release-Checker/1.0",
-            Accept: "application/vnd.github.v3+json"
-          }
-        });
-        if (!ghRes.ok) return;
-        const release: any = await ghRes.json();
-        if (release && release.tag_name) {
-          const assets: Array<{ name: string; browser_download_url: string }> = release.assets || [];
-          const apks = assets.filter(a => a.name.toLowerCase().endsWith(".apk"));
-
-          let apkUrl: string | undefined;
-          const arm64 = apks.find(a => a.name.toLowerCase().includes("arm64-v8a"));
-          const named = apks.find(a => {
-            const l = a.name.toLowerCase();
-            return !l.includes("armeabi") && !l.includes("x86") && !l.includes("v7a") && !l.startsWith("app-");
-          });
-          const universal = apks.find(a => {
-            const l = a.name.toLowerCase();
-            return !l.includes("armeabi") && !l.includes("x86") && !l.includes("v7a");
-          });
-
-          if (arm64) apkUrl = arm64.browser_download_url;
-          else if (named) apkUrl = named.browser_download_url;
-          else if (universal) apkUrl = universal.browser_download_url;
-          else if (apks.length > 0) apkUrl = apks[0].browser_download_url;
-
-          results[appId] = {
-            version: release.tag_name,
-            apkUrl,
-            publishedAt: release.published_at
-          };
-        }
-      } catch (err) {
-        console.warn(`[Releases] Error fetching release for ${repo}:`, err);
-      }
-    })
-  );
-
-  return results;
-}
-
 app.get("/api/apps/releases", async (req, res) => {
-  res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=1200");
   if (serverAppReleasesCache && Date.now() - serverAppReleasesCache.timestamp < SERVER_RELEASES_TTL_MS) {
+    res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
     return res.json(serverAppReleasesCache.data);
   }
 
   try {
-    const data = await fetchServerAppReleases();
+    const data = await fetchServerAppReleases(APP_GITHUB_REPOS, process.env.GITHUB_TOKEN);
     if (Object.keys(data).length > 0) {
       serverAppReleasesCache = { timestamp: Date.now(), data };
+      res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
+      return res.json(data);
     }
-    return res.json(serverAppReleasesCache ? serverAppReleasesCache.data : data);
+    res.setHeader("Cache-Control", "no-store");
+    return res.json(serverAppReleasesCache ? serverAppReleasesCache.data : {});
   } catch (err) {
+    res.setHeader("Cache-Control", "no-store");
     if (serverAppReleasesCache) {
       return res.json(serverAppReleasesCache.data);
     }

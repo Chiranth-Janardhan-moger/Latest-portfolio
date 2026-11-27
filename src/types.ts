@@ -81,6 +81,7 @@ export interface MobileApp {
   features: string[];
   status: string;
   version?: string;
+  fdroidVersion?: string;
   iconUrl?: string;
   githubUrl?: string;
   apkUrl?: string;

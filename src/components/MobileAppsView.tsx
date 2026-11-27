@@ -95,6 +95,15 @@ export default function MobileAppsView({ initialAppId, onSelectApp }: MobileApps
 
   const selectedApp = apps.find(app => app.id === selectedAppId);
 
+  const getVersionedScreenshotUrl = (src: string, version?: string) => {
+    if (!version) return src;
+    if (src.startsWith('/assets/apps/') || src.includes('raw.githubusercontent.com/')) {
+      const separator = src.includes('?') ? '&' : '?';
+      return `${src}${separator}v=${encodeURIComponent(version)}`;
+    }
+    return src;
+  };
+
   // Full-screen screenshot preview modal state
   const [activeScreenshotIndex, setActiveScreenshotIndex] = useState<number | null>(null);
 
@@ -187,7 +196,7 @@ export default function MobileAppsView({ initialAppId, onSelectApp }: MobileApps
 
             <div className="flex justify-between items-center text-[11px] text-gray-400 pt-2 border-t border-white/10 font-mono">
               <span className="text-blue-400 cursor-pointer">Use Biometrics</span>
-              <span>{selectedApp?.version || 'v1.4.2'}</span>
+              <span>{selectedApp?.version || 'v1.4.6'}</span>
             </div>
           </div>
         );
@@ -516,6 +525,9 @@ export default function MobileAppsView({ initialAppId, onSelectApp }: MobileApps
               >
                 <FdroidIcon size={14} className="shrink-0" />
                 <span>F-Droid</span>
+                {selectedApp.fdroidVersion && (
+                  <span className="text-[10px] opacity-75">· {selectedApp.fdroidVersion}</span>
+                )}
               </a>
             )}
             <a
@@ -527,6 +539,9 @@ export default function MobileAppsView({ initialAppId, onSelectApp }: MobileApps
             >
               <AndroidIcon size={14} className="text-paper shrink-0" />
               <span>Download APK</span>
+              {selectedApp.version && (
+                <span className="text-[10px] opacity-85 font-medium">· {selectedApp.version}</span>
+              )}
             </a>
           </div>
         </div>
@@ -583,7 +598,7 @@ export default function MobileAppsView({ initialAppId, onSelectApp }: MobileApps
                     className="w-full flex justify-center items-center cursor-pointer group/shot relative rounded-2xl border border-line/80 bg-white p-3 shadow-sm hover:border-ink hover:shadow-md transition-all duration-300 overflow-hidden"
                   >
                     <LazyImage
-                      src={src}
+                      src={getVersionedScreenshotUrl(src, selectedApp.version)}
                       alt={`${selectedApp.name} Interface Screenshot ${idx + 1}`}
                       className="w-full h-auto max-h-[680px] object-contain rounded-xl transition-transform duration-300 group-hover/shot:scale-[1.01]"
                       wrapperClassName="w-full flex justify-center items-center rounded-xl min-h-[300px]"
@@ -614,7 +629,7 @@ export default function MobileAppsView({ initialAppId, onSelectApp }: MobileApps
                     className="w-full rounded-2xl border border-line/80 bg-white overflow-hidden shadow-sm hover:border-ink hover:shadow-md transition-all duration-300 group/shot flex flex-col justify-center items-center p-2 cursor-pointer relative"
                   >
                     <LazyImage
-                      src={src}
+                      src={getVersionedScreenshotUrl(src, selectedApp.version)}
                       alt={`${selectedApp.name} Interface Screenshot ${idx + 1}`}
                       className="w-full h-auto max-h-[560px] object-contain rounded-xl transition-transform duration-300 group-hover/shot:scale-[1.015]"
                       wrapperClassName="w-full flex justify-center items-center rounded-xl min-h-[260px]"
@@ -734,7 +749,7 @@ export default function MobileAppsView({ initialAppId, onSelectApp }: MobileApps
               <div className="flex-1 overflow-auto p-3 sm:p-6 bg-[#F7F6F2]/80 flex items-center justify-center min-h-[300px]">
                 <div className="rounded-2xl border border-line/80 bg-white shadow-md overflow-hidden max-h-[76vh] w-full flex items-center justify-center p-1.5">
                   <LazyImage 
-                    src={selectedApp.screenshots[activeScreenshotIndex]} 
+                    src={getVersionedScreenshotUrl(selectedApp.screenshots[activeScreenshotIndex], selectedApp.version)} 
                     alt={`${selectedApp.name} screenshot ${activeScreenshotIndex + 1}`}
                     className="w-full h-auto max-h-[74vh] object-contain rounded-xl select-none"
                     wrapperClassName="w-full h-full flex items-center justify-center min-h-[280px]"
